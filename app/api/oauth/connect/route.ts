@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const redirectUri = process.env.ACCURATE_REDIRECT_URI;
   if (!clientId || !redirectUri) return NextResponse.json({ error: "ACCURATE_CLIENT_ID / ACCURATE_REDIRECT_URI belum diisi." }, { status: 500 });
   const state = crypto.randomBytes(18).toString("hex");
-  const scope = process.env.ACCURATE_SCOPE || "glaccount_view journal_voucher_view";
+  const scope = process.env.ACCURATE_SCOPE || "sales_invoice_view customer_view customer_category_view item_view employee_view journal_voucher_view";
   const url = new URL("https://account.accurate.id/oauth/authorize");
   url.searchParams.set("client_id", clientId);
   url.searchParams.set("response_type", "code");

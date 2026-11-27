@@ -38,7 +38,7 @@ APP_SECRET=GANTI_DENGAN_STRING_RANDOM_MINIMAL_32_KARAKTER
 ACCURATE_CLIENT_ID=CLIENT_ID_DARI_ACCURATE_DEVELOPER
 ACCURATE_CLIENT_SECRET=CLIENT_SECRET_DARI_ACCURATE_DEVELOPER
 ACCURATE_REDIRECT_URI=https://DOMAIN-RAILWAY-ANDA.up.railway.app/api/oauth/callback
-ACCURATE_SCOPE=glaccount_view journal_voucher_view
+ACCURATE_SCOPE=sales_invoice_view customer_view customer_category_view item_view employee_view journal_voucher_view
 
 MAX_JOURNALS_PER_LOAD=1000
 ```
@@ -113,3 +113,20 @@ Jika benar, response akan menampilkan lineCount > 0 dan baris seperti REVENUE / 
 - Grafik laba rugi diubah menjadi grafik batang.
 - Halaman biaya menampilkan grafik batang bulanan + pie chart komposisi biaya.
 - Rekomendasi `MAX_JOURNALS_PER_LOAD=1000` untuk tahap awal.
+
+
+## Diagnostic Faktur Penjualan
+
+Setelah deploy dan koneksi Accurate aktif, buka:
+
+```text
+/api/diagnostics/sales-invoices
+```
+
+Ambil salah satu `id` faktur dari response lalu buka:
+
+```text
+/api/diagnostics/sales-invoice-detail?id=ID_FAKTUR
+```
+
+Copy response JSON endpoint kedua untuk mapping dashboard Sales Analytics.

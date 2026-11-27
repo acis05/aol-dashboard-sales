@@ -213,6 +213,19 @@ export async function getJournalDetail(id: number): Promise<{ header: any; lines
   return { header: detail, lines, raw: body };
 }
 
+
+export async function rawSalesInvoices() {
+  return accurateGet("/api/sales-invoice/list.do", {
+    "sp.page": 1,
+    "sp.pageSize": 10,
+    "sp.sort": "transDate|desc"
+  });
+}
+
+export async function rawSalesInvoiceDetail(id: number) {
+  return accurateGet("/api/sales-invoice/detail.do", { id });
+}
+
 export async function rawAccounts() { return accurateGet("/api/glaccount/list.do", { "sp.page": 1, "sp.pageSize": 3 }); }
 export async function rawJournals() { return accurateGet("/api/journal-voucher/list.do", { "sp.page": 1, "sp.pageSize": 3 }); }
 export function toAccurateDate(iso: string) { const [y,m,d] = iso.split("-"); return `${d}/${m}/${y}`; }
