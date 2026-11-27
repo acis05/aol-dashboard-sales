@@ -36,3 +36,12 @@ Build command sekarang otomatis membersihkan file dashboard jurnal/account lama 
 
 ## v3 Sales Analytics
 Dashboard langsung menampilkan Top 10 Barang, Pelanggan, Salesman, Tipe Pelanggan, Barang Paling Laku, dan Laba Kotor Barang dari Faktur Penjualan. Tambahkan `MAX_SALES_INVOICES_PER_LOAD=1000` di Railway.
+
+
+## v3.1 Mixed Charts
+- Top 10 Barang: horizontal bar.
+- Top 10 Pelanggan: vertical bar.
+- Top 10 Salesman: vertical bar.
+- Tipe Pelanggan: donut/pie chart.
+- Barang Paling Laku: vertical bar berdasarkan qty.
+- Laba Kotor Barang: grouped bar Omzet vs HPP vs Laba Kotor.
