@@ -32,3 +32,7 @@ PENTING: jika mengganti source di repository lama, hapus isi repository lama ter
 
 ## v2.2 Railway Fix
 Build command sekarang otomatis membersihkan file dashboard jurnal/account lama sebelum `next build`. Ini membuat deployment tetap aman walaupun file lama masih tertinggal di repository GitHub karena proses copy/replace.
+
+
+## v3 Sales Analytics
+Dashboard langsung menampilkan Top 10 Barang, Pelanggan, Salesman, Tipe Pelanggan, Barang Paling Laku, dan Laba Kotor Barang dari Faktur Penjualan. Tambahkan `MAX_SALES_INVOICES_PER_LOAD=1000` di Railway.

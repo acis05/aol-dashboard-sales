@@ -107,15 +107,38 @@ export async function openDatabase(id: number) {
   return next;
 }
 
-export async function rawSalesInvoices() {
-  return accurateGet("/api/sales-invoice/list.do", {
-    fields: "id,number,transDate,customerId,customerNo",
-    "sp.page": 1,
-    "sp.pageSize": 10,
-    "sp.sort": "transDate|desc"
-  });
+function toAccurateDate(iso: string) {
+  const [y,m,d] = iso.split("-");
+  return `${d}/${m}/${y}`;
 }
 
-export async function rawSalesInvoiceDetail(id: number) {
-  return accurateGet("/api/sales-invoice/detail.do", { id });
+export async function listSalesInvoices(from: string, to: string) {
+  const max = Math.max(1, Number(process.env.MAX_SALES_INVOICES_PER_LOAD || 1000));
+  const pageSize = Math.min(100, max);
+  const out: any[] = [];
+  let page = 1, pageCount = 1;
+  do {
+    const body = await accurateGet("/api/sales-invoice/list.do", {
+      fields: "id,number,transDate,customerId,customerNo",
+      "filter.transDate.op": "BETWEEN",
+      "filter.transDate.val[0]": toAccurateDate(from),
+      "filter.transDate.val[1]": toAccurateDate(to),
+      "sp.page": page,
+      "sp.pageSize": pageSize,
+      "sp.sort": "transDate|asc;id|asc"
+    });
+    for (const x of unwrapList(body)) { if (x?.id) out.push(x); if(out.length>=max) break; }
+    pageCount = Number(body?.sp?.pageCount || body?.data?.sp?.pageCount || 1) || 1;
+    page++;
+  } while(page<=pageCount && out.length<max);
+  return out;
 }
+
+export async function getSalesInvoiceDetail(id:number){ return accurateGet("/api/sales-invoice/detail.do",{id}); }
+export async function getCustomerDetail(id:number){ return accurateGet("/api/customer/detail.do",{id}); }
+export async function getCustomerCategoryDetail(id:number){ return accurateGet("/api/customer-category/detail.do",{id}); }
+
+export async function rawSalesInvoices() {
+  return accurateGet("/api/sales-invoice/list.do", { fields: "id,number,transDate,customerId,customerNo", "sp.page": 1, "sp.pageSize": 10, "sp.sort": "transDate|desc" });
+}
+export async function rawSalesInvoiceDetail(id: number) { return getSalesInvoiceDetail(id); }
