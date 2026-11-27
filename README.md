@@ -16,3 +16,16 @@ Setelah mengubah scope di Railway, WAJIB putuskan koneksi Accurate lalu Connect 
 - `/api/diagnostics/sales-invoice-detail?id=ID_FAKTUR`
 
 Jika mendapat `403 insufficient_scope`, cek nilai `ACCURATE_SCOPE` di Railway lalu disconnect/connect ulang.
+
+
+## v0.7.1 Clean build
+Project sales-only ini sengaja tidak menyertakan route lama berikut:
+- app/api/accounts
+- app/api/dashboard
+- app/api/diagnostics/accounts
+- app/api/diagnostics/journals
+- app/api/diagnostics/journal-detail
+- app/api/diagnostics/journal-mapped
+- lib/analytics.ts
+
+PENTING: jika mengganti source di repository lama, hapus isi repository lama terlebih dahulu (kecuali .git), lalu copy seluruh isi versi ini. Jangan hanya menimpa file, karena file lama yang seharusnya dihapus akan tetap ada dan menyebabkan build error.

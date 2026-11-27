@@ -1,0 +1,10 @@
+AOL Insight Sales Only v2.1
+
+WAJIB CLEAN REPLACE:
+1. Hapus file/folder source lama dari repository.
+2. Jangan hapus folder .git jika bekerja dari clone lokal.
+3. Copy seluruh isi folder versi v2.1 ini ke repository.
+4. Commit semua perubahan termasuk DELETE file lama.
+5. Push ke GitHub dan redeploy Railway.
+
+File lama seperti app/api/accounts, app/api/dashboard, diagnostics jurnal, dan lib/analytics.ts tidak boleh tersisa.
