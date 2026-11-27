@@ -1,0 +1,8 @@
+VERSI 0.7.2
+
+Fix khusus error Railway akibat file lama tertinggal di repository.
+`npm run build` sekarang menjalankan scripts/cleanup-stale.mjs terlebih dahulu.
+Script ini menghapus route accounts/dashboard/diagnostics jurnal lama dan lib/analytics.ts sebelum Next.js build.
+
+Variable OAuth untuk versi sales-only:
+ACCURATE_SCOPE=sales_invoice_view customer_view customer_category_view item_view employee_view

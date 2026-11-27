@@ -29,3 +29,6 @@ Project sales-only ini sengaja tidak menyertakan route lama berikut:
 - lib/analytics.ts
 
 PENTING: jika mengganti source di repository lama, hapus isi repository lama terlebih dahulu (kecuali .git), lalu copy seluruh isi versi ini. Jangan hanya menimpa file, karena file lama yang seharusnya dihapus akan tetap ada dan menyebabkan build error.
+
+## v2.2 Railway Fix
+Build command sekarang otomatis membersihkan file dashboard jurnal/account lama sebelum `next build`. Ini membuat deployment tetap aman walaupun file lama masih tertinggal di repository GitHub karena proses copy/replace.
