@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from analytics import parse, analyze
 from exports import workbook_bytes
 from security import security_middleware
+from ui import dashboard_html, admin_html
 from html import escape
 DB=os.environ.get('DATABASE_URL','')
 def db(): return psycopg.connect(DB,row_factory=dict_row)
@@ -28,25 +29,38 @@ async def lifespan(app):
  yield
 app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 app.middleware('http')(security_middleware)
+def has_access(u):
+ return bool(u['admin'] or (u['active'] and (u['expires'] is None or u['expires']>=datetime.now(timezone.utc).date())))
 def user(r,active=False,admin=False):
  t=r.cookies.get('session','')
  with db() as c: u=c.execute('SELECT u.* FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token=%s AND s.expires>now()',(token(t),)).fetchone()
  if not u: raise HTTPException(401,'Silakan login')
  if admin and not u['admin']: raise HTTPException(403)
- if active and not (u['admin'] or (u['active'] and (u['expires'] is None or u['expires']>=datetime.now(timezone.utc).date()))): raise HTTPException(403,'Akun belum aktif atau kedaluwarsa')
+ if active and not has_access(u): raise HTTPException(403,'Akun belum aktif atau kedaluwarsa')
  return u
 def page(title,body): return HTMLResponse(f'''<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>{title}</title><style>*{{box-sizing:border-box}}body{{font:15px system-ui;background:#eef3fa;color:#142b43;margin:0;padding:24px}}main{{max-width:1000px;margin:auto;background:white;padding:24px;border-radius:18px;box-shadow:0 8px 32px #172b4315}}input,button{{font:inherit;padding:12px;border:1px solid #b8c7db;border-radius:8px;max-width:100%}}button{{background:#3156ca;color:white;cursor:pointer}}label{{display:grid;gap:6px;margin:12px 0}}a{{color:#3156ca}}article{{border-top:1px solid #ddd;padding:15px 0;overflow-wrap:anywhere}}form.inline{{display:flex;gap:8px;flex-wrap:wrap;align-items:center}}small{{color:#64748b}}</style><main><h1>◈ Sales BI · {title}</h1>{body}</main></html>''')
 logout='<form method=post action=/logout><button>Keluar</button></form>'
 @app.get('/health')
-def health(): return {'ok':True}
+def health(): return {'ok':True,'version':'2.2.0'}
 @app.get('/')
 def home(r:Request):
  try: u=user(r)
- except HTTPException: return RedirectResponse('/login',303)
- if u['admin']: return RedirectResponse('/admin',303)
- try: user(r,active=True)
- except HTTPException: return page('Menunggu aktivasi','<p>Akun belum aktif atau masa berlaku berakhir. Hubungi admin setelah pembayaran. Tidak ada free trial.</p>'+logout)
- return HTMLResponse(Path(__file__).with_name('dashboard.html').read_text())
+ except HTTPException as e:
+  if e.status_code==401: return RedirectResponse('/login',303)
+  raise
+ if not has_access(u):
+  return page('Menunggu aktivasi','<p>Akun belum aktif atau masa berlaku berakhir. Hubungi admin setelah pembayaran. Tidak ada free trial.</p>'+logout)
+ return RedirectResponse('/dashboard',303)
+
+@app.get('/dashboard')
+def dashboard(r:Request):
+ try: u=user(r,active=True)
+ except HTTPException as e:
+  if e.status_code==401: return RedirectResponse('/login',303)
+  if e.status_code==403: return RedirectResponse('/',303)
+  raise
+ return HTMLResponse(dashboard_html(bool(u['admin'])))
+
 @app.get('/login')
 def login_page(): return page('Login','<form method=post><label>Email<input type=email name=email required></label><label>Password<input type=password name=p required></label><button>Masuk</button></form><p><a href=/register>Daftar akun</a></p>')
 @app.post('/login')
@@ -68,14 +82,14 @@ def signout(r:Request):
  with db() as c: c.execute('DELETE FROM sessions WHERE token=%s',(token(r.cookies.get('session','')),))
  res=RedirectResponse('/login',303); res.delete_cookie('session'); return res
 @app.get('/admin')
-def admin_page(r:Request):
- user(r,admin=True)
- with db() as c: users=c.execute('SELECT * FROM users WHERE NOT admin ORDER BY created DESC').fetchall()
- body=logout+'<p>Verifikasi pembayaran di luar aplikasi sebelum aktivasi. Tanggal kosong berarti tanpa batas.</p>'
- for u in users:
-  status='Aktif' if u['active'] and (not u['expires'] or u['expires']>=datetime.now(timezone.utc).date()) else 'Tidak aktif'
-  body+=f'<article><b>{escape(u["company"])}</b> · {escape(u["email"])} · {status}<form class=inline method=post action=/admin/{u["id"]}><label>Berlaku sampai<input type=date name=expires value="{u["expires"] or ""}"></label><button name=action value=activate>Aktifkan / Perpanjang</button><button name=action value=disable>Nonaktifkan</button></form></article>'
- return page('Admin',body)
+def admin_page(r:Request,q:str='',status:str='all'):
+ try: user(r,admin=True)
+ except HTTPException as e:
+  if e.status_code==401: return RedirectResponse('/login',303)
+  raise
+ with db() as c: users=c.execute('SELECT id,email,company,active,expires,created FROM users WHERE NOT admin ORDER BY created DESC').fetchall()
+ return HTMLResponse(admin_html(users,datetime.now(timezone.utc).date(),q,status))
+
 @app.post('/admin/{uid}')
 def admin_update(uid:int,r:Request,action:str=Form(),expires:str=Form('')):
  a=user(r,admin=True)

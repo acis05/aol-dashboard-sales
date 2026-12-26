@@ -1,5 +1,12 @@
-# Sales BI Analytics V2.1
+# Sales BI Analytics V2.2
 MVP SaaS satu service FastAPI + PostgreSQL. Tidak ada trial. Registrasi pending, admin mengaktifkan setelah pembayaran manual. Data terpisah per akun; satu dataset terakhir per akun. Tidak ada data pelanggan contoh di repository.
+
+## V2.2 — Navigasi admin dan dashboard
+Sebelumnya, login admin diarahkan langsung ke /admin dan halaman admin hanya memuat daftar pelanggan. Bila belum ada pelanggan, halaman tampak kosong. V2.2 membuka /dashboard setelah login untuk akun admin maupun pelanggan aktif, dan menyediakan menu Admin Pelanggan khusus administrator. Admin bisa mengimpor data sendiri dan melihat semua grafik; tetap terpisah dari data pelanggan lain. Dari /admin, tombol Buka Sales Dashboard kembali ke /dashboard. Akun biasa tidak dapat membuka atau mengubah halaman admin; akun pending atau kedaluwarsa tetap tidak dapat mengakses dashboard/API.
+
+Tampilan Sales Dashboard mempertahankan grafik, KPI, filter, export dan tema navy/blue dari V2.1. Admin menggunakan tema yang sama, menambahkan ringkasan pelanggan, status, filter pencarian dan empty state. Halaman /admin tidak mencantumkan akun admin, sehingga nol pelanggan tidak berarti login gagal. Jika dahulu ada pelanggan namun sekarang nol, cek DATABASE_URL terhubung ke database lama sebelum melakukan perubahan apa pun.
+
+Extract ZIP ke root repo lama dan upload **semua file**, termasuk ui.py dan admin.html; jangan buat database baru. Pertahankan variables Railway V2.1: PUBLIC_URL=https://pbi.aol-acis.id, CUSTOM_DOMAIN=https://pbi.aol-acis.id, COOKIE_SECURE=true serta DATABASE_URL lama. Setelah redeploy akses /dashboard, atau login ulang. Untuk memastikan Railway memakai build V2.2, buka /health dan pastikan version bernilai 2.2.0. Tes rute menggunakan fixture database, bukan PostgreSQL produksi.
 
 ## V2.1 — Perbaikan login custom domain
 Versi V2.0 sebelumnya memeriksa header Origin hanya terhadap PUBLIC_URL dan mengirim Referrer-Policy: no-referrer. Jika browser memakai custom domain sedangkan PUBLIC_URL berisi URL Railway (atau origin tidak dikirim), POST login/import/admin bisa ditolak 403. V2.1 mengizinkan domain HTTPS resmi secara eksplisit, memvalidasi Referer tepercaya bila Origin tidak ada, serta memakai Referrer-Policy: same-origin. Origin null, domain asing, dan permintaan cross-site tetap ditolak.
