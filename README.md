@@ -1,8 +1,22 @@
-# Sales BI Analytics V2.0
+# Sales BI Analytics V2.1
 MVP SaaS satu service FastAPI + PostgreSQL. Tidak ada trial. Registrasi pending, admin mengaktifkan setelah pembayaran manual. Data terpisah per akun; satu dataset terakhir per akun. Tidak ada data pelanggan contoh di repository.
 
+## V2.1 — Perbaikan login custom domain
+Versi V2.0 sebelumnya memeriksa header Origin hanya terhadap PUBLIC_URL dan mengirim Referrer-Policy: no-referrer. Jika browser memakai custom domain sedangkan PUBLIC_URL berisi URL Railway (atau origin tidak dikirim), POST login/import/admin bisa ditolak 403. V2.1 mengizinkan domain HTTPS resmi secara eksplisit, memvalidasi Referer tepercaya bila Origin tidak ada, serta memakai Referrer-Policy: same-origin. Origin null, domain asing, dan permintaan cross-site tetap ditolak.
+
+Untuk domain aplikasi ini di Railway, isi Variables pada **service web**:
+- PUBLIC_URL=https://pbi.aol-acis.id
+- CUSTOM_DOMAIN=https://pbi.aol-acis.id (sudah menjadi default versi ini)
+- COOKIE_SECURE=true
+- ALLOWED_ORIGINS (opsional; daftar origin HTTPS lain yang Anda miliki, pisahkan koma).
+
+Pertahankan DATABASE_URL, ADMIN_EMAIL, dan ADMIN_PASSWORD yang sudah digunakan. Jangan isi PUBLIC_URL dengan alamat /login atau port internal Railway. Bila berpindah domain, ubah CUSTOM_DOMAIN juga; kosongkan untuk menonaktifkan default domain ini. Hanya gunakan HTTP untuk pengembangan localhost.
+Deploy ulang, lalu buka ulang https://pbi.aol-acis.id/login (hard refresh atau tab incognito) untuk memuat header baru dan coba login.
+
+Update tidak mengganti database, akun, status aktivasi atau data impor. ZIP ini berisi seluruh source V2.1, bukan hanya file patch. Modul security.py wajib ikut di root repo.
+
 ## Update V2.0
-Jika V1 sudah deploy, backup database PostgreSQL dahulu. Extract ZIP V2, salin/replace **isi** folder sales-bi ke root repo GitHub yang sama (jangan hapus database, jangan commit .env atau report Accurate), commit dan redeploy Railway. Pertahankan DATABASE_URL dan semua variable yang lama. Dockerfile menyalin modul baru analytics.py dan exports.py. Tidak ada perubahan skema tabel: dataset lama tetap bisa dibaca (11 kolom). Dataset baru memiliki nilai HPP total pada kolom ke-12; impor ulang diperlukan untuk menghitung laba kotor.
+Jika V1 sudah deploy, backup database PostgreSQL dahulu. Extract ZIP V2, salin/replace **isi** folder sales-bi ke root repo GitHub yang sama (jangan hapus database, jangan commit .env atau report Accurate), commit dan redeploy Railway. Pertahankan DATABASE_URL dan semua variable yang lama. Dockerfile menyalin modul analytics.py, exports.py, dan security.py. Tidak ada perubahan skema tabel: dataset lama tetap bisa dibaca (11 kolom). Dataset baru memiliki nilai HPP total pada kolom ke-12; impor ulang diperlukan untuk menghitung laba kotor.
 
 ### Definisi fitur baru
 - Customer unik (periode): nama pelanggan unik yang memiliki nomor faktur penjualan dalam rentang tanggal inklusif. Kapital/spasi dinormalisasi; jika kode pelanggan tidak ada, nama yang sama digabung. Nama kosong atau "-" tidak dihitung. Akun pelanggan tunai seperti CASH IDR tetap dihitung bila tercatat sebagai nama.
@@ -15,7 +29,7 @@ Jika V1 sudah deploy, backup database PostgreSQL dahulu. Extract ZIP V2, salin/r
 - API analisis dan Excel tetap di balik pemeriksaan aktivasi dari backend. Seluruh data sumber tetap terpisah per akun. Tidak ada perubahan mekanisme admin/berlangganan.
 
 ### Tes lokal tanpa DB
-Setelah menginstal requirements, jalankan `python -m unittest discover -s tests -v` dari folder sales-bi. Tes mencakup rentang tanggal, customer unik, transaksi pada hari terakhir, HPP nol, HPP kosong, data lama, rugi dan hasil Excel. Uji deployment PostgreSQL dan antarmuka browser secara langsung sebelum produksi.
+Setelah menginstal requirements, jalankan `python -m unittest discover -s tests -v` dari folder sales-bi. Tes mencakup rentang tanggal, customer unik, transaksi pada hari terakhir, HPP nol, HPP kosong, data lama, rugi, hasil Excel, Origin custom domain, Referer, dan penolakan domain asing. Untuk tes middleware instal juga requirements-dev.txt. Uji deployment PostgreSQL dan antarmuka browser secara langsung sebelum produksi.
 
 ## Deploy Railway
 1. Extract ZIP, upload semua isi folder ke repository GitHub private (termasuk Dockerfile dan railway.json).

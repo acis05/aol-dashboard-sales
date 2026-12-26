@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request, HTTPException, Form, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from analytics import parse, analyze
 from exports import workbook_bytes
+from security import security_middleware
 from html import escape
 DB=os.environ.get('DATABASE_URL','')
 def db(): return psycopg.connect(DB,row_factory=dict_row)
@@ -26,12 +27,7 @@ async def lifespan(app):
   if not c.execute('SELECT admin FROM users WHERE email=%s',(email,)).fetchone()['admin']: raise RuntimeError('Email admin sudah digunakan')
  yield
 app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
-@app.middleware('http')
-async def security(r,call):
- if r.method=='POST':
-  origin=r.headers.get('origin'); expected=os.environ.get('PUBLIC_URL','').rstrip('/')
-  if not origin or origin.rstrip('/') != expected: return HTMLResponse('Origin tidak diizinkan',403)
- response=await call(r); response.headers['Cache-Control']='no-store'; response.headers['X-Content-Type-Options']='nosniff'; response.headers['X-Frame-Options']='DENY'; response.headers['Referrer-Policy']='no-referrer'; return response
+app.middleware('http')(security_middleware)
 def user(r,active=False,admin=False):
  t=r.cookies.get('session','')
  with db() as c: u=c.execute('SELECT u.* FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token=%s AND s.expires>now()',(token(t),)).fetchone()
