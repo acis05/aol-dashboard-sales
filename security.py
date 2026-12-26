@@ -6,6 +6,7 @@ X-Forwarded-Host. Do not accept Origin: null or arbitrary cross-site forms.
 import os
 from urllib.parse import urlsplit
 from fastapi.responses import HTMLResponse
+from ui import auth_html
 
 DEFAULT_CUSTOM_ORIGIN = 'https://pbi.aol-acis.id'
 SAFE_METHODS = frozenset(('GET', 'HEAD', 'OPTIONS'))
@@ -61,15 +62,11 @@ def request_allowed(headers):
 
 async def security_middleware(request, call_next):
     if request.method.upper() not in SAFE_METHODS and not request_allowed(request.headers):
-        response = HTMLResponse(
-            '<!doctype html><html lang="id"><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>Permintaan ditolak · Sales BI</title>'
-            '<main style="font:16px system-ui;max-width:560px;margin:48px auto;padding:24px">'
-            '<h1>Permintaan tidak diizinkan</h1>'
+        response = HTMLResponse(auth_html(
+            'Permintaan tidak diizinkan',
             '<p>Domain atau asal permintaan belum diizinkan. Buka ulang halaman login dari alamat resmi aplikasi.</p>'
             '<p>Jika masih gagal, hubungi admin untuk memeriksa pengaturan PUBLIC_URL dan CUSTOM_DOMAIN.</p>'
-            '<a href="/login">Kembali ke login</a></main></html>', status_code=403)
+            '<a class="auth-return" href="/login">Kembali ke login</a>'),status_code=403)
     else:
         response = await call_next(request)
     response.headers['Cache-Control'] = 'no-store'

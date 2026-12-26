@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from analytics import parse, analyze
 from exports import workbook_bytes
 from security import security_middleware
-from ui import dashboard_html, admin_html
+from ui import dashboard_html, admin_html, auth_html
 from html import escape
 DB=os.environ.get('DATABASE_URL','')
 def db(): return psycopg.connect(DB,row_factory=dict_row)
@@ -38,10 +38,10 @@ def user(r,active=False,admin=False):
  if admin and not u['admin']: raise HTTPException(403)
  if active and not has_access(u): raise HTTPException(403,'Akun belum aktif atau kedaluwarsa')
  return u
-def page(title,body): return HTMLResponse(f'''<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>{title}</title><style>*{{box-sizing:border-box}}body{{font:15px system-ui;background:#eef3fa;color:#142b43;margin:0;padding:24px}}main{{max-width:1000px;margin:auto;background:white;padding:24px;border-radius:18px;box-shadow:0 8px 32px #172b4315}}input,button{{font:inherit;padding:12px;border:1px solid #b8c7db;border-radius:8px;max-width:100%}}button{{background:#3156ca;color:white;cursor:pointer}}label{{display:grid;gap:6px;margin:12px 0}}a{{color:#3156ca}}article{{border-top:1px solid #ddd;padding:15px 0;overflow-wrap:anywhere}}form.inline{{display:flex;gap:8px;flex-wrap:wrap;align-items:center}}small{{color:#64748b}}</style><main><h1>◈ Sales BI · {title}</h1>{body}</main></html>''')
+def page(title,body): return HTMLResponse(auth_html(title,body))
 logout='<form method=post action=/logout><button>Keluar</button></form>'
 @app.get('/health')
-def health(): return {'ok':True,'version':'2.2.0'}
+def health(): return {'ok':True,'version':'2.3.0'}
 @app.get('/')
 def home(r:Request):
  try: u=user(r)
@@ -62,7 +62,7 @@ def dashboard(r:Request):
  return HTMLResponse(dashboard_html(bool(u['admin'])))
 
 @app.get('/login')
-def login_page(): return page('Login','<form method=post><label>Email<input type=email name=email required></label><label>Password<input type=password name=p required></label><button>Masuk</button></form><p><a href=/register>Daftar akun</a></p>')
+def login_page(): return page('Login','<p>Masuk menggunakan akun Sales BI Anda.</p><form method=post><label>Email<input type=email name=email autocomplete=email required></label><label>Password<input type=password name=p autocomplete=current-password required></label><button>Masuk</button></form><p class=auth-hint>Belum memiliki akun? <a href=/register>Daftar akun</a></p>')
 @app.post('/login')
 def login(email:str=Form(),p:str=Form()):
  with db() as c:

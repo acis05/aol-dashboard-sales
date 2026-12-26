@@ -1,5 +1,10 @@
-# Sales BI Analytics V2.2
+# Sales BI Analytics V2.3
 MVP SaaS satu service FastAPI + PostgreSQL. Tidak ada trial. Registrasi pending, admin mengaktifkan setelah pembayaran manual. Data terpisah per akun; satu dataset terakhir per akun. Tidak ada data pelanggan contoh di repository.
+
+## V2.3 — Tema Ruby / Charcoal
+Tema visual mengikuti warna referensi merah ruby, charcoal dan putih dengan identitas Sales BI yang berbeda. Dashboard, admin, login, registrasi, status pending, dan halaman penolakan origin memakai satu theme.css. Warna grafik terdiri dari merah/abu-abu dengan aksen pendamping untuk membedakan seri; laba positif dan negatif memakai hijau/merah. Layout responsif dan efek 3D tetap tersedia. Tidak ada perubahan skema database, fitur analisis, hak akses atau konfigurasi domain.
+
+Deploy: upload semua isi ZIP ke root repository yang sama; sertakan file baru theme.css dan auth.html. Jangan hapus database atau ubah environment variables. Setelah redeploy, /health harus mengembalikan version 2.3.0. Refresh browser untuk melihat tema baru.
 
 ## V2.2 — Navigasi admin dan dashboard
 Sebelumnya, login admin diarahkan langsung ke /admin dan halaman admin hanya memuat daftar pelanggan. Bila belum ada pelanggan, halaman tampak kosong. V2.2 membuka /dashboard setelah login untuk akun admin maupun pelanggan aktif, dan menyediakan menu Admin Pelanggan khusus administrator. Admin bisa mengimpor data sendiri dan melihat semua grafik; tetap terpisah dari data pelanggan lain. Dari /admin, tombol Buka Sales Dashboard kembali ke /dashboard. Akun biasa tidak dapat membuka atau mengubah halaman admin; akun pending atau kedaluwarsa tetap tidak dapat mengakses dashboard/API.

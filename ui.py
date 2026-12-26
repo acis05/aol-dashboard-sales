@@ -5,14 +5,23 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parent
-ADMIN_LINK = '<a href="/admin">⚙ Admin Pelanggan</a>'
+ADMIN_LINK = '<a href="/admin"><span class="nav-glyph" aria-hidden="true">⚙</span>Admin Pelanggan</a>'
 STATUSES = {
     'all':'Semua status', 'active':'Aktif', 'inactive':'Belum aktif / nonaktif', 'expired':'Kedaluwarsa'
 }
 
+BRAND = '<a class="brand" href="/" aria-label="Sales BI"><span class="brand-mark" aria-hidden="true"><span class="brand-bars"><i></i><i></i><i></i></span></span><span class="brand-text">Sales BI<span>Analytics</span></span></a>'
+
+def base_template(filename: str) -> str:
+    return (ROOT / filename).read_text(encoding='utf-8').replace(
+        '/* THEME_CSS */', (ROOT / 'theme.css').read_text(encoding='utf-8')).replace('<!-- BRAND -->', BRAND)
+
 def dashboard_html(is_admin: bool) -> str:
-    return (ROOT / 'dashboard.html').read_text(encoding='utf-8').replace(
-        '<!-- ADMIN_NAV -->', ADMIN_LINK if is_admin else '')
+    return base_template('dashboard.html').replace('<!-- ADMIN_NAV -->', ADMIN_LINK if is_admin else '')
+
+def auth_html(title: str, content: str) -> str:
+    values={'AUTH_TITLE':escape(title), 'AUTH_CONTENT':content}
+    return re.sub(r'<!-- ([A-Z_]+) -->',lambda m: values.get(m[1],m[0]),base_template('auth.html'))
 
 def customer_status(user, today: date) -> str:
     if not user['active']:
@@ -61,4 +70,4 @@ def admin_html(users, today: date, q: str = '', status: str = 'all') -> str:
     }
     # One-pass substitution avoids interpreting placeholder-shaped user text.
     return re.sub(r'<!-- ([A-Z_]+) -->', lambda m: values.get(m[1],m[0]),
-                  (ROOT / 'admin.html').read_text(encoding='utf-8'))
+                  base_template('admin.html'))

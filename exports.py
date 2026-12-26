@@ -34,7 +34,7 @@ def workbook_bytes(d,start=None,end=None,min_days=90,group='customer'):
   for row in sh:
    for cell in row:
     if cell.data_type=='f': cell.data_type='s'
-    if cell.row==1: cell.font=Font(bold=True,color='FFFFFF');cell.fill=PatternFill('solid',fgColor='142B43')
+    if cell.row==1: cell.font=Font(bold=True,color='FFFFFF');cell.fill=PatternFill('solid',fgColor='D71949')
     elif isinstance(cell.value,(float,int)): cell.number_format='#,##0.00' if isinstance(cell.value,float) else '#,##0'
   for col in sh.columns: sh.column_dimensions[col[0].column_letter].width=min(55,max(15,max(len(str(c.value or '')) for c in col)+2))
  b=BytesIO();w.save(b);b.seek(0);return b
