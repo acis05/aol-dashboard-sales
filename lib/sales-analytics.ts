@@ -1,6 +1,6 @@
 import { listSalesInvoices, getSalesInvoiceDetail, getCustomerDetail, getCustomerCategoryDetail } from "./accurate";
 
-type Bucket={key:string;name:string;omzet:number;qty:number;hpp:number;grossProfit:number};
+type Bucket={key:string;name:string;omzet:number;qty:number;hpp:number;grossProfit:number;costComplete?:boolean};
 
 const n=(v:any)=>{const x=Number(v);return Number.isFinite(x)?x:0};
 const s=(...v:any[])=>{for(const x of v){if(x!==undefined&&x!==null&&String(x).trim()!=="")return String(x)}return ""};
@@ -24,7 +24,8 @@ function lineItem(x:any){
  const costUnit=n(x?.unitCost ?? x?.cost ?? x?.costPrice ?? x?.itemCost ?? x?.averageCost ?? x?.avgCost ?? x?.lastCost);
  let hpp=n(x?.cogsAmount ?? x?.costOfGoodsSold ?? x?.totalCost ?? x?.costAmount ?? x?.hpp);
  if(!hpp && costUnit && qty) hpp=Math.abs(costUnit*qty);
- return {itemNo,itemName,qty:Math.abs(qty),omzet:Math.abs(omzet),hpp:Math.abs(hpp),raw:x};
+ const costKnown=[x?.cogsAmount,x?.costOfGoodsSold,x?.totalCost,x?.costAmount,x?.hpp].some(v=>v!=null&&v!==""&&Number.isFinite(Number(v))) || costUnit>0;
+ return {costKnown,itemNo,itemName,qty:Math.abs(qty),omzet:Math.abs(omzet),hpp:Math.abs(hpp),raw:x};
 }
 function salesmanOf(line:any,d:any){
  const e=line?.salesman||line?.employee||d?.salesman||d?.employee||{};
@@ -34,13 +35,14 @@ function customerOf(d:any,h:any){
  const c=d?.customer||h?.customer||{};
  return {id:n(c?.id ?? d?.customerId ?? h?.customerId),no:s(c?.customerNo,c?.no,d?.customerNo,h?.customerNo),name:s(c?.name,d?.customerName,h?.customerName,d?.customerNo,h?.customerNo,"Tanpa Pelanggan"),categoryId:n(c?.categoryId ?? c?.customerCategoryId ?? d?.customerCategoryId),categoryName:s(c?.category?.name,c?.customerCategory?.name,d?.customerCategoryName)};
 }
-function add(map:Map<string,Bucket>,key:string,name:string,v:{omzet?:number;qty?:number;hpp?:number}){const k=key||name||"-";const b=map.get(k)||{key:k,name:name||k,omzet:0,qty:0,hpp:0,grossProfit:0};b.omzet+=v.omzet||0;b.qty+=v.qty||0;b.hpp+=v.hpp||0;b.grossProfit=b.omzet-b.hpp;map.set(k,b)}
+function add(map:Map<string,Bucket>,key:string,name:string,v:{omzet?:number;qty?:number;hpp?:number;costKnown?:boolean}){const k=key||name||"-";const b=map.get(k)||{key:k,name:name||k,omzet:0,qty:0,hpp:0,grossProfit:0};b.omzet+=v.omzet||0;b.qty+=v.qty||0;b.hpp+=v.hpp||0;b.grossProfit=b.omzet-b.hpp;if(v.costKnown!==undefined)b.costComplete=(b.costComplete!==false)&&v.costKnown;map.set(k,b)}
 function top(map:Map<string,Bucket>,field:keyof Bucket){return [...map.values()].sort((a,b)=>Number(b[field])-Number(a[field])).slice(0,10)}
 
 export async function buildSalesAnalytics(from:string,to:string){
  const headers=await listSalesInvoices(from,to);
  const itemMap=new Map<string,Bucket>(),customerMap=new Map<string,Bucket>(),salesmanMap=new Map<string,Bucket>(),categoryMap=new Map<string,Bucket>();
  const customerCache=new Map<number,any>(),categoryCache=new Map<number,string>();
+ const lastPurchases=new Map<string,{key:string;name:string;lastDate:string;omzet:number;days:number;invoiceId:number}>();
  let totalOmzet=0,totalQty=0,totalHpp=0,mappedLines=0;
  const batchSize=5;
  for(let i=0;i<headers.length;i+=batchSize){
@@ -58,17 +60,26 @@ export async function buildSalesAnalytics(from:string,to:string){
    for(const raw of lines){
     const line=lineItem(raw); if(!line.itemNo&&!line.itemName) continue; mappedLines++;
     invoiceOmzet+=line.omzet; totalQty+=line.qty; totalHpp+=line.hpp;
-    add(itemMap,line.itemNo||line.itemName,line.itemName,{omzet:line.omzet,qty:line.qty,hpp:line.hpp});
+    add(itemMap,line.itemNo||line.itemName,line.itemName,{omzet:line.omzet,qty:line.qty,hpp:line.hpp,costKnown:line.costKnown});
     const sm=salesmanOf(raw,d); add(salesmanMap,sm.key,sm.name,{omzet:line.omzet,qty:line.qty,hpp:line.hpp});
    }
    if(!invoiceOmzet){invoiceOmzet=Math.abs(n(d?.totalAmount ?? d?.totalPrice ?? d?.netAmount ?? d?.grandTotal ?? d?.primeOwing ?? d?.owing));}
    totalOmzet+=invoiceOmzet;
-   add(customerMap,cust.no||String(cust.id)||cust.name,cust.name,{omzet:invoiceOmzet});
+   const customerKey=cust.no||(cust.id?String(cust.id):"");
+   if(customerKey){
+    add(customerMap,customerKey,cust.name,{omzet:invoiceOmzet});
+    const rawDate=String(h.transDate||d.transDate||"");
+    const m=rawDate.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    const lastDate=m?`${m[3]}-${m[2]}-${m[1]}`:rawDate.slice(0,10);
+    const days=Math.floor((Date.parse(to)-Date.parse(lastDate))/86400000);
+    const old=lastPurchases.get(customerKey);
+    if(Number.isFinite(days)&&days>=0&&(!old||lastDate>old.lastDate||(lastDate===old.lastDate&&Number(h.id)>old.invoiceId)))lastPurchases.set(customerKey,{key:customerKey,name:cust.name,lastDate,omzet:invoiceOmzet,days,invoiceId:Number(h.id)});
+   }
    add(categoryMap,String(cust.categoryId||cust.categoryName||"-"),cust.categoryName||"Tanpa Tipe Pelanggan",{omzet:invoiceOmzet});
   }
  }
  return {
-  period:{from,to},summary:{invoiceCount:headers.length,totalOmzet,totalQty,totalHpp,grossProfit:totalOmzet-totalHpp,mappedLines,hppAvailable:totalHpp>0},
-  topItemsBySales:top(itemMap,"omzet"),topCustomers:top(customerMap,"omzet"),topSalesmen:top(salesmanMap,"omzet"),topCustomerTypes:top(categoryMap,"omzet"),topItemsByQty:top(itemMap,"qty"),topGrossProfitItems:top(itemMap,"grossProfit")
+  period:{from,to},summary:{invoiceCount:headers.length,totalOmzet,totalQty,totalHpp,grossProfit:totalOmzet-totalHpp,mappedLines,hppAvailable:itemMap.size>0&&[...itemMap.values()].every(x=>x.costComplete===true),customerCount:customerMap.size},
+  topItemsBySales:top(itemMap,"omzet"),topCustomers:top(customerMap,"omzet"),topSalesmen:top(salesmanMap,"omzet"),topCustomerTypes:top(categoryMap,"omzet"),topItemsByQty:top(itemMap,"qty"),topGrossProfitItems:top(new Map([...itemMap].filter(([,v])=>v.costComplete===true)),"grossProfit"),bottomGrossProfitItems:[...itemMap.values()].filter(v=>v.costComplete===true).sort((a,b)=>a.grossProfit-b.grossProfit).slice(0,10),inactiveCustomers:[...lastPurchases.values()].filter(v=>v.days>=30).sort((a,b)=>b.days-a.days).slice(0,10)
  };
 }

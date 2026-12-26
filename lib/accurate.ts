@@ -116,7 +116,7 @@ export async function listSalesInvoices(from: string, to: string) {
   const max = Math.max(1, Number(process.env.MAX_SALES_INVOICES_PER_LOAD || 1000));
   const pageSize = Math.min(100, max);
   const out: any[] = [];
-  let page = 1, pageCount = 1;
+  let page = 1, pageCount = 1, lastRowCount = 0;
   do {
     const body = await accurateGet("/api/sales-invoice/list.do", {
       fields: "id,number,transDate,customerId,customerNo",
@@ -128,9 +128,11 @@ export async function listSalesInvoices(from: string, to: string) {
       "sp.sort": "transDate|asc;id|asc"
     });
     for (const x of unwrapList(body)) { if (x?.id) out.push(x); if(out.length>=max) break; }
+    lastRowCount = Number(body?.sp?.rowCount || 0);
     pageCount = Number(body?.sp?.pageCount || body?.data?.sp?.pageCount || 1) || 1;
     page++;
   } while(page<=pageCount && out.length<max);
+  if (page <= pageCount || out.length < Number(lastRowCount || 0)) throw new Error("Batas faktur tercapai. Persempit periode atau naikkan MAX_SALES_INVOICES_PER_LOAD.");
   return out;
 }
 
